@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello, World! My first Python program</title>
+<meta name="description" content="My first Python program. Change it and run it in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f0c'/%3E%3Ctext x='16' y='22' font-size='16' font-family='monospace' fill='%235ee38a' text-anchor='middle'%3E%3E_%3C/text%3E%3C/svg%3E">
+<style>
+  :root { --bg: #0b0f0c; --green: #5ee38a; --text: #e6f2ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--text); font: 16px/1.6 ui-monospace, Consolas, 'Courier New', monospace; }
+  main { width: 100%; max-width: 620px; }
+  h1 { font-size: clamp(28px, 8vw, 46px); line-height: 1.2; margin: 0 0 8px; color: var(--green); }
+  label { display: block; margin: 24px 0 6px; }
+  textarea, pre { width: 100%; margin: 0; padding: 14px; border: 1px solid var(--green); border-radius: 8px; background: transparent; color: var(--text); font: inherit; }
+  textarea { resize: vertical; }
+  pre { border-style: dashed; min-height: 58px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--green); }
+  button { margin: 12px 0; min-height: 44px; padding: 0 28px; border: 0; border-radius: 8px; background: var(--green); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  a { color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hello, World!</h1>
+  <p>My first Python program. Change the message and run it.</p>
+  <label for="code">zero.py</label>
+  <textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">print ("Hello, World!")</textarea>
+  <button type="button" id="run">Run</button>
+  <pre id="output" role="status" aria-live="polite">Output shows here.</pre>
+  <p><a href="https://github.com/kruthikpranavtr/githubemc1">Source</a></p>
+</main>
+<script>
+  const button = document.getElementById('run');
+  const output = document.getElementById('output');
+  let worker = null;
+  let timer = 0;
+  let id = 0;
+
+  function finish(text) {
+    clearTimeout(timer);
+    button.disabled = false;
+    output.textContent = text;
+  }
+  function stop(text) {
+    worker?.terminate();
+    worker = null;
+    finish(text);
+  }
+  function send() {
+    timer = setTimeout(() => stop('Stopped: the program ran for too long.'), 6000);
+    worker.postMessage({ id: ++id, code: document.getElementById('code').value, cases: [{}] });
+  }
+  button.onclick = () => {
+    button.disabled = true;
+    output.textContent = worker ? 'Running…' : 'Loading Python…';
+    if (worker) return send();
+    worker = new Worker('runner.js', { type: 'module' });
+    worker.onerror = () => stop('Python could not load. Check your internet and try again.');
+    worker.onmessage = ({ data }) => {
+      if (data.ready) return send();
+      if (data.failed) return stop('Python could not load. Check your internet and try again.');
+      const [{ output: printed, error }] = data.results;
+      finish((printed + error).trimEnd() || 'Nothing was printed.');
+    };
+  };
+</script>
+</body>
+</html>
